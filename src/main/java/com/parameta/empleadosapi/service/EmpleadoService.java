@@ -5,7 +5,9 @@ import com.parameta.empleadosapi.dto.EmpleadoResponse;
 import com.parameta.empleadosapi.entity.Empleado;
 import com.parameta.empleadosapi.repository.EmpleadoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.Period;
@@ -22,13 +24,13 @@ public class EmpleadoService {
         Period edad = Period.between(request.getFechaNacimiento(), LocalDate.now());
 
         if (edad.getYears() < 18) {
-            throw new RuntimeException("El empleado debe ser mayor de edad");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El empleado debe ser mayor de edad");
         }
 
         // VALIDAR DUPLICADO
         empleadoRepository.findByNumeroDocumento(request.getNumeroDocumento())
                 .ifPresent(e -> {
-                    throw new RuntimeException("El empleado ya existe con ese documento");
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "El empleado ya existe con ese documento");
                 });
 
         // CREAR ENTIDAD
@@ -61,14 +63,19 @@ public class EmpleadoService {
                 .fechaVinculacion(empleado.getFechaVinculacion())
                 .cargo(empleado.getCargo())
                 .salario(empleado.getSalario())
-                .edadActual(formatearPeriodo(edadActual))
-                .tiempoVinculacion(formatearPeriodo(tiempo))
+                .edadActual(formatearEdad(edadActual))
+                .tiempoVinculacion(formatearTiempoVinculacion(tiempo))
                 .build();
     }
 
-    private String formatearPeriodo(Period period) {
+    private String formatearEdad(Period period) {
         return period.getYears() + " años, "
                 + period.getMonths() + " meses, "
                 + period.getDays() + " días";
+    }
+
+    private String formatearTiempoVinculacion(Period period) {
+        return period.getYears() + " años, "
+                + period.getMonths() + " meses";
     }
 }
